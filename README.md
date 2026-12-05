@@ -1,3 +1,27 @@
+# EduConnect – Smart School Management System
+
+A modern school management and parent communication platform built to connect parents, students, teachers and school administration.
+
+## 🌐 Live Website
+
+**[Visit EduConnect](https://educonnect-pro-1.ai.studio)**
+
+## Features
+- Parent and student portals
+- Online admission applications
+- Attendance management
+- Fee management
+- Academic results and reports
+- Teacher and admin dashboards
+- Announcements and notifications
+
+## Technology
+- Python
+- Streamlit (if used in this version)
+- Database and API integrations
+
+## Developer
+Developed as an independent school management system project.
 # EduConnect School Management System
 
 A complete, multi-role school management platform connecting **Parents, Students, Teachers, Administrators, and Accountants** with persistent database storage, role-based access control, admissions, attendance auditing, verified fee challans, academic gradebooks, PDF generation, and n8n / WhatsApp Business Cloud API automation.
