@@ -1,0 +1,6 @@
+{
+  "name": "EduConnect School Management System",
+  "description": "Complete multi-role school management platform connecting parents, students, teachers, administrators, and accountants with admissions, attendance, fee verification, academics, and n8n automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

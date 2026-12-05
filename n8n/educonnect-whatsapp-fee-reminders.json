@@ -1,0 +1,69 @@
+{
+  "name": "EduConnect Fee Reminders & Payment Gateway Callback",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "educonnect-fee-events",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode"
+      },
+      "id": "fee-webhook",
+      "name": "Fee Event Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "outputKey": "fee_upcoming", "value1": "={{ $json.body.event_type }}", "value2": "fee_upcoming" },
+            { "outputKey": "fee_overdue", "value1": "={{ $json.body.event_type }}", "value2": "fee_overdue" },
+            { "outputKey": "payment_verified", "value1": "={{ $json.body.event_type }}", "value2": "payment_verified" }
+          ]
+        }
+      },
+      "id": "fee-switch",
+      "name": "Route Fee Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [460, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.WHATSAPP_CLOUD_API_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.body.recipient.phone.replace(/[^0-9]/g, '') }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"{{ $json.body.whatsapp.template_name }}\",\n    \"language\": { \"code\": \"en_US\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": {{ JSON.stringify($json.body.whatsapp.body_parameters.map(p => ({ type: 'text', text: String(p) }))) }}\n      }\n    ]\n  }\n}"
+      },
+      "id": "wa-fee-template",
+      "name": "Dispatch Approved Fee Template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 260]
+    }
+  ],
+  "connections": {
+    "Fee Event Trigger": {
+      "main": [[{ "node": "Route Fee Event Type", "type": "main", "index": 0 }]]
+    },
+    "Route Fee Event Type": {
+      "main": [
+        [{ "node": "Dispatch Approved Fee Template", "type": "main", "index": 0 }],
+        [{ "node": "Dispatch Approved Fee Template", "type": "main", "index": 0 }],
+        [{ "node": "Dispatch Approved Fee Template", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

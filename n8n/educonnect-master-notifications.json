@@ -1,0 +1,99 @@
+{
+  "name": "EduConnect Master Notification Router (WhatsApp + Email)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "educonnect-events",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "EduConnect Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.recipient.phone }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "check-phone",
+      "name": "Has Guardian Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WHATSAPP_CLOUD_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.body.recipient.phone.replace(/[^0-9]/g, '') }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"{{ $json.body.whatsapp.template_name }}\",\n    \"language\": { \"code\": \"en_US\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": {{ JSON.stringify($json.body.whatsapp.body_parameters.map(p => ({ type: 'text', text: String(p) }))) }}\n      }\n    ]\n  }\n}"
+      },
+      "id": "whatsapp-send",
+      "name": "WhatsApp Business Cloud API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 140],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM || 'noreply@educonnect.edu' }}",
+        "toEmail": "={{ $json.body.recipient.email }}",
+        "subject": "={{ $json.body.email.subject }}",
+        "text": "={{ $json.body.email.body }}"
+      },
+      "id": "smtp-send",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 360],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "EduConnect Event Webhook": {
+      "main": [
+        [
+          { "node": "Has Guardian Phone?", "type": "main", "index": 0 },
+          { "node": "Send Email Notification", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Has Guardian Phone?": {
+      "main": [
+        [{ "node": "WhatsApp Business Cloud API", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
